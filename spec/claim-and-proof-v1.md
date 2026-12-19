@@ -154,7 +154,7 @@ Admission in the running system can defer a parent that has not arrived yet. A p
 
 The running system also judges template tier, grant, autonomy level, and proposal expiry from governance records and admission stamps that are not fields of the signed claim. Those judgments are outside this bundle. The sample bundle shows this path: an agent decision is proposed rather than written directly, and an outside reviewer co-signs it.
 
-## What this specification does not invent
+## Out of scope
 
 - No clearance digest. Labels and clearances are checked by set inclusion.
 - No production keys. The sample bundle is signed with throwaway example keys generated for this repository.
