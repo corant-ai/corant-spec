@@ -39,12 +39,13 @@ Where a control has also been exercised on three hosts, that result is recorded 
 
 - the trust root parses, and its digest matches when the bundle states one;
 - each claim's content address and signature;
+- each live `admit_agent` or `admit_human` claim folds into the trust root only after its signature, content address, and human author check out;
 - the signing key is the one the trust root names, and is not revoked;
 - every cited parent is present, the parent graph has no cycle, and a claim does not cite a more restricted parent;
 - each proposal has one co-sign from an actor whose sponsor chain does not overlap the proposer's;
 - a named reader's clearance covers the claims in the bundle.
 
-A tampered payload, a bad signature, a broken parent address, or a missing co-sign exits non-zero.
+A tampered payload, a bad signature, a forged admission, a broken parent address, or a missing co-sign exits non-zero.
 
 The sample in `examples/sample-bundle/` shows these roles: a human status lineage, an agent decision proposal, an outside co-sign, and two agent findings each co-signed by that outside reviewer. It is signed with throwaway example keys generated for this repository, not production keys. The companion file `bundle.tampered.json` changes one payload byte and must fail.
 

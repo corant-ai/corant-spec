@@ -9,6 +9,7 @@ A claim is a signed business record: who wrote it, what it says, which earlier r
 - Each claim has one content address. Changing any signed field changes that address, and the signature no longer matches.
 - The signature is checked with the author's public key. The private key is never part of the bundle.
 - The trust root lists each actor and the public key bound to that actor. A claim signed by a key the trust root does not name is refused.
+- A bundle may also carry signed live-admission claims (`rel` `Autonomy`, `attr` `admit_agent` or `admit_human`). The checker verifies each admission's content address and signature, requires the author to be a known human who is not a node and not revoked, and only then adds the admitted actor. A forged admission fails the check. Business claims are checked against the trust root after those admissions fold.
 - A claim may name earlier claims. In a proof bundle every named parent must be present, and a claim may not cite a parent whose compartments it does not itself carry.
 - Some writes take effect only after a second person co-signs them. The co-sign is itself a signed claim. The co-signer must not share a sponsor chain with the proposer.
 - Confidentiality is a set of compartment names on the claim. A reader may see the claim only when the reader's clearance contains every one of those names. An empty set is public.
