@@ -47,7 +47,7 @@
       "author_pubkey": "39552ffd32cb903c71ee963c1d01d015663223a1ecdd580f68dbe68d96227dd2",
       "confidence": 1000000,
       "content_id": "c981cb1e90298dd6468ff7b3f024678cb98876d1373b739e1a688ae6da83902d",
-      "enc_payload": "656e633a04000000010000000474657874000000187368697020746865207265766965776564206368616e6765",
+      "enc_payload": "656e633a04100000010000000474657874000000187368697020746865207265766965776564206368616e6765",
       "entity": "D-1",
       "label": [],
       "lineage_commit": "d87f358890c8b860951c8b505ab2c5cda9126a94146f29a7b533d1f1406f1d0a",
@@ -171,6 +171,6 @@
   },
   "source": {
     "revision": "a0d2b3c7113b06d07b64cc7286ef7fecdd9cabfc",
-    "scenario": "M17 three-host roles: agent proposal, outside approval, two findings, status lineage"
+    "scenario": "Agent proposal, outside approval, two findings, status lineage"
   }
 }

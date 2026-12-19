@@ -1,4 +1,4 @@
-//! Write the M17-shaped sample bundle with fresh example keys. Private keys are not saved.
+//! Write the sample bundle with fresh example keys. Private keys are not saved.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -228,7 +228,7 @@ fn main() {
         "format": "corant-proof-bundle v1",
         "source": {
             "revision": "a0d2b3c7113b06d07b64cc7286ef7fecdd9cabfc",
-            "scenario": "M17 three-host roles: agent proposal, outside approval, two findings, status lineage"
+            "scenario": "Agent proposal, outside approval, two findings, status lineage"
         },
         "manifest": manifest,
         "manifest_digest": parsed.digest_hex(),
@@ -250,7 +250,7 @@ fn main() {
         "reader": { "aid": "bob", "clearance": [] }
     });
 
-    let dir = "examples/m17-3host-sample";
+    let dir = "examples/sample-bundle";
     fs::create_dir_all(dir).unwrap();
     let text = serde_json::to_string_pretty(&bundle).unwrap() + "\n";
     fs::write(format!("{dir}/bundle.json"), &text).unwrap();

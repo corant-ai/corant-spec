@@ -14,15 +14,15 @@ The core is tested by deterministic simulation. A seed fixes the schedule, the f
 
 Simulation injects the faults the control is about: a delayed or reordered message, a crashed replica, a revoked key, a co-sign that arrives before its proposal. A test that cannot be made to fail by disabling the rule does not support the claim.
 
-Where a control has also been exercised on three hosts, the recorded result is the drill outcome, not a substitute for the simulation. A result proven only on one machine is described as one machine.
+Where a control has also been exercised on three hosts, that result is recorded separately and does not replace the simulation. A result proven only on one machine is described as one machine.
 
 ## Controls a reviewer should ask about
 
 | Control | What it means | Status a reviewer should expect |
 |---|---|---|
-| Maker and checker | A consequential write by an agent stays pending until a qualified second person co-signs it. The sponsor cannot be that co-signer. | Claimed, including a three-host drill: direct write refused, proposal pending, sponsor co-sign refused, outside co-sign accepted, second co-sign refused. |
-| Responsible human | An agent-authored record resolves to the human who sponsored the agent at the time of the write. | Claimed, including the three-host drill. |
-| Autonomy | An agent's level limits what it may write directly. A low-level finding is a proposal. Promotion needs an evidence record. Demotion and key revocation take effect without a restart. | Levels and budgets claimed. Three-host drill covered the low-level proposal path, promotion, demotion, and live revocation. |
+| Maker and checker | A consequential write by an agent stays pending until a qualified second person co-signs it. The sponsor cannot be that co-signer. | Claimed, including a three-host run: direct write refused, proposal pending, sponsor co-sign refused, outside co-sign accepted, second co-sign refused. |
+| Responsible human | An agent-authored record resolves to the human who sponsored the agent at the time of the write. | Claimed, including the three-host run. |
+| Autonomy | An agent's level limits what it may write directly. A low-level finding is a proposal. Promotion needs an evidence record. Demotion and key revocation take effect without a restart. | Levels and budgets claimed. A three-host run covered the low-level proposal path, promotion, demotion, and live revocation. |
 | Change control | Definition changes are recorded, not edited in place. | Partial. History is kept. Co-signing of definition changes is not the same claim as maker and checker on tenant writes. |
 | Transport authentication | A peer or client proves its key. A revoked or unknown key does not join. Parties on different trust-root epochs do not form a session. | Claimed on the authenticated path, including a three-host run. |
 | Key custody | A principal's signing key stays on that principal's machine. Nodes boot from public keys. | Claimed on one machine. Rotation and shred have stated limits: wraps do not replicate, and shred is a deny list rather than destruction of every copy. |
@@ -46,7 +46,7 @@ Where a control has also been exercised on three hosts, the recorded result is t
 
 A tampered payload, a bad signature, a broken parent address, or a missing co-sign exits non-zero.
 
-The sample in `examples/m17-3host-sample/` reconstructs the three-host roles: a human status lineage, an agent decision proposal, an outside co-sign, and two agent findings each co-signed by that outside reviewer. The keys were generated for the sample. The original drill keys are not included. The companion file `bundle.tampered.json` changes one payload byte and must fail.
+The sample in `examples/sample-bundle/` shows these roles: a human status lineage, an agent decision proposal, an outside co-sign, and two agent findings each co-signed by that outside reviewer. It is signed with throwaway example keys generated for this repository, not production keys. The companion file `bundle.tampered.json` changes one payload byte and must fail.
 
 ## Limits
 

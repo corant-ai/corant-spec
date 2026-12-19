@@ -1,5 +1,5 @@
 //! Known-answer checks against the production claim encoder. The vectors were produced by
-//! the notes-core main encoder for seed `[7; 32]` and the decision payload below.
+//! the Corant core encoder for seed `[7; 32]` and the decision payload below.
 
 use std::collections::BTreeMap;
 

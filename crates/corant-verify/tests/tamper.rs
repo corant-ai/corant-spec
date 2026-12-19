@@ -6,7 +6,7 @@ use serde_json::Value;
 
 fn sample() -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/m17-3host-sample/bundle.json");
+        .join("../../examples/sample-bundle/bundle.json");
     fs::read_to_string(path).expect("sample bundle")
 }
 
@@ -27,7 +27,7 @@ fn sample_bundle_passes() {
 #[test]
 fn tampered_fixture_fails() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/m17-3host-sample/bundle.tampered.json");
+        .join("../../examples/sample-bundle/bundle.tampered.json");
     let r = report(&fs::read_to_string(path).unwrap());
     assert!(!r.ok);
     assert!(

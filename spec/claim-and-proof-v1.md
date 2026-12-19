@@ -137,7 +137,7 @@ A status value is one of `open`, `in-progress`, `blocked`, `done`, `superseded`.
 
 ### Lineage commitment
 
-The production writer sets the commitment to the lineage-domain hash of `<actor>:<template>`. Examples in the sample are `human:set_status`, `agent:log_decision`, `agent:file_finding`, and `bob:approve`. The comment in the closed core describes a high-entropy secret; the landed writer uses the actor and template text. The checker requires a non-zero commitment, and it checks an opening only when the bundle supplies one.
+The production writer sets the commitment to the lineage-domain hash of `<actor>:<template>`. Examples in the sample are `human:set_status`, `agent:log_decision`, `agent:file_finding`, and `bob:approve`. The checker requires a non-zero commitment, and it checks an opening only when the bundle supplies one.
 
 ## Checks the offline tool performs
 
@@ -152,10 +152,10 @@ The production writer sets the commitment to the lineage-domain hash of `<actor>
 
 Admission in the running system can defer a parent that has not arrived yet. A proof bundle is a finished record, so a missing parent fails.
 
-The running system also judges template tier, grant, autonomy level, and proposal expiry from governance records and admission stamps that are not fields of the signed claim. Those judgments are outside this bundle. The three-host drill that the sample reconstructs refused a direct agent decision, left the proposal pending, refused the sponsor's co-sign, and accepted an outside co-sign.
+The running system also judges template tier, grant, autonomy level, and proposal expiry from governance records and admission stamps that are not fields of the signed claim. Those judgments are outside this bundle. The sample bundle shows this path: an agent decision is proposed rather than written directly, and an outside reviewer co-signs it.
 
 ## What this specification does not invent
 
 - No clearance digest. Labels and clearances are checked by set inclusion.
-- No replay of the November three-host drill keys. Those keys are not in the repository. The sample uses the same roles and the same record shapes, signed with fresh example keys.
+- No production keys. The sample bundle is signed with throwaway example keys generated for this repository.
 - No private governance bundle, vault key, or customer record.
