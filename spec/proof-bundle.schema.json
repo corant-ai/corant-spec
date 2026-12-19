@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corant.local/spec/proof-bundle.schema.json",
+  "title": "Corant proof bundle v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "manifest", "claims"],
+  "properties": {
+    "format": { "const": "corant-proof-bundle v1" },
+    "manifest": {
+      "type": "string",
+      "description": "notes-identity v1 trust-root text. The first significant line is exactly notes-identity v1."
+    },
+    "manifest_digest": { "$ref": "#/$defs/hex32" },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/claim" }
+    },
+    "clearances": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/compartments" },
+      "description": "Actor name to clearance. Not a digest. Required for authors of co-signs and retractions."
+    },
+    "reader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aid", "clearance"],
+      "properties": {
+        "aid": { "type": "string", "minLength": 1 },
+        "clearance": { "$ref": "#/$defs/compartments" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revision": { "type": "string" },
+        "scenario": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "hex32": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+    "hex": { "type": "string", "pattern": "^[0-9a-fA-F]*$" },
+    "compartments": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity",
+        "attr",
+        "rel",
+        "seq",
+        "author",
+        "author_pubkey",
+        "enc_payload",
+        "lineage_commit",
+        "confidence",
+        "sig",
+        "content_id"
+      ],
+      "properties": {
+        "entity": { "type": "string" },
+        "attr": { "type": "string" },
+        "rel": { "type": "string" },
+        "seq": { "type": "integer", "minimum": 0 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "author_pubkey": { "$ref": "#/$defs/hex32" },
+        "enc_payload": { "$ref": "#/$defs/hex" },
+        "label": { "$ref": "#/$defs/compartments" },
+        "predecessor_hashes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/hex32" }
+        },
+        "lineage_commit": { "$ref": "#/$defs/hex32" },
+        "lineage_opening": { "type": "string" },
+        "confidence": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "retracts": { "oneOf": [{ "$ref": "#/$defs/hex32" }, { "type": "null" }] },
+        "state": { "enum": ["direct", "proposed"] },
+        "approves": { "oneOf": [{ "$ref": "#/$defs/hex32" }, { "type": "null" }] },
+        "sig": { "type": "string", "pattern": "^[0-9a-fA-F]{128}$" },
+        "content_id": { "$ref": "#/$defs/hex32" }
+      }
+    }
+  }
+}
