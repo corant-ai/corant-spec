@@ -101,6 +101,7 @@ Given a bundle file, `corant-verify` checks:
 - **Trust-root digest.** If the bundle states a `manifest_digest`, it must match the digest computed from the trust root.
 - **Content address.** Each claim's `content_id` is recomputed from its signed fields and must match. Duplicate content addresses fail.
 - **Signatures.** Each claim carries an Ed25519 signature that must verify under its `author_pubkey`.
+- **Live admissions.** A signed `admit_agent` or `admit_human` claim folds into the trust root only after its content address and signature check out, and only when its author is a known human who is not a node and not revoked. A human admission must be authored by the root. An agent admission must be authored by a human whose tier is at least the tier being vouched, and its grants may name only `L0` or `L1`. Business claims are checked after those admissions fold, so an author admitted live can appear in the bundle without being named in the genesis trust root.
 - **Known, unrevoked signers.** The author must be listed in the trust root, the signing key must be the key bound to that author, and that key must not be revoked at the trust root's epoch. An AI agent author must have a human sponsor.
 - **Lineage commitment.** Each claim's lineage commitment must be non-zero, and a supplied lineage opening must hash to it.
 - **Links between records.** Every earlier record a claim cites must be present in the bundle, the graph of those links must have no cycle, and a claim may not cite a more restricted record than its own label allows.
@@ -114,7 +115,7 @@ The report lists each failed check with the claim index it applies to.
 
 - It confirms the records in the file are intact, signed by keys the trust root names, properly linked, and co-signed where required. It does not judge whether the recorded business decision was correct.
 - It trusts the trust root carried inside the bundle. To rely on a result, confirm the trust root (or its digest) with the bundle's issuer through a channel you already trust.
-- It does not re-run admission rules that depend on governance records outside the signed claim, such as required tier, grants, autonomy level, and proposal expiry. It also does not recompute the tier comparison used when one actor retracts another actor's record.
+- A live admission is checked from the signed claim and the trust root. The checker does not re-run the governance bundle: it does not confirm that the sponsor holds each granted template, and it does not apply a later `grant_agent` or `revoke` claim. A `revoke` line already in the trust root still binds. It also does not recompute proposal expiry, or the tier comparison used when one actor retracts another actor's record.
 - Clearance is checked as set inclusion on each claim's compartments. A clearance-scoped projection digest is not part of this version of the format.
 
 ## Repository map

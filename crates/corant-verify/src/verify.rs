@@ -137,9 +137,13 @@ pub fn verify_bundle_text(text: &str) -> Report {
     }
 
     let mut claims = Vec::new();
+    let mut sources = Vec::new();
     for (i, raw) in bundle.claims.iter().enumerate() {
         match decode_claim(raw) {
-            Ok(c) => claims.push(c),
+            Ok(c) => {
+                claims.push(c);
+                sources.push(i);
+            }
             Err(e) => failures.push(format!("claim {i}: {e}")),
         }
     }
@@ -161,6 +165,28 @@ pub fn verify_bundle_text(text: &str) -> Report {
         if !label_canonical(&c.label) {
             failures.push(format!("claim {i}: clearance label is not sorted and unique"));
         }
+        if c.verify_sig() {
+            signatures_ok += 1;
+        } else {
+            failures.push(format!("claim {i}: signature does not verify"));
+        }
+        if c.lineage_commit == [0u8; 32] {
+            failures.push(format!("claim {i}: lineage commitment is missing"));
+        }
+        if let Some(opening) = &bundle.claims[i].lineage_opening {
+            if hash_bytes("lineage", opening.as_bytes()) != c.lineage_commit {
+                failures.push(format!("claim {i}: lineage opening does not match the commitment"));
+            }
+        }
+    }
+
+    // Signed ADA/ADM claims extend the genesis trust root before any author check.
+    // A forged admission fails here: bad signature, wrong content address, or an
+    // author who is not a genesis (or already admitted) human.
+    let mut manifest = manifest;
+    fold_admissions(&mut manifest, &claims, &sources, &bundle, &mut failures);
+
+    for (i, c) in claims.iter().enumerate() {
         match manifest.pubkey_of(&c.author) {
             Some(pk) if pk == c.author_pubkey => {}
             Some(_) => failures.push(format!(
@@ -174,19 +200,6 @@ pub fn verify_bundle_text(text: &str) -> Report {
                 "claim {i}: key for {} is revoked at epoch {}",
                 c.author, manifest.epoch
             ));
-        }
-        if c.verify_sig() {
-            signatures_ok += 1;
-        } else {
-            failures.push(format!("claim {i}: signature does not verify"));
-        }
-        if c.lineage_commit == [0u8; 32] {
-            failures.push(format!("claim {i}: lineage commitment is missing"));
-        }
-        if let Some(opening) = &bundle.claims[i].lineage_opening {
-            if hash_bytes("lineage", opening.as_bytes()) != c.lineage_commit {
-                failures.push(format!("claim {i}: lineage opening does not match the commitment"));
-            }
         }
         if manifest.is_agent(&c.author) && manifest.sponsor_at(&c.author, manifest.epoch).is_none() {
             failures.push(format!("claim {i}: agent {} has no sponsor", c.author));
@@ -346,6 +359,136 @@ pub fn verify_bundle_text(text: &str) -> Report {
         approvals,
         readable,
         failures,
+    }
+}
+
+fn is_admission(claim: &Claim) -> bool {
+    claim.rel == "Autonomy" && (claim.attr == "admit_agent" || claim.attr == "admit_human")
+}
+
+/// Fold verified `ADA` / `ADM` claims into `manifest`. An admission whose author is
+/// not yet in the trust root waits until that author's own admission folds.
+fn fold_admissions(
+    manifest: &mut Manifest,
+    claims: &[Claim],
+    sources: &[usize],
+    bundle: &BundleFile,
+    failures: &mut Vec<String>,
+) {
+    let mut pending: Vec<usize> = claims
+        .iter()
+        .enumerate()
+        .filter(|(_, claim)| is_admission(claim))
+        .map(|(i, _)| i)
+        .collect();
+    loop {
+        if pending.is_empty() {
+            return;
+        }
+        let mut progressed = false;
+        let mut still = Vec::new();
+        for i in pending {
+            let claim = &claims[i];
+            if manifest.pubkey_of(&claim.author).is_none() {
+                still.push(i);
+                continue;
+            }
+            let src = sources[i];
+            if let Err(e) = fold_one(manifest, claim, &bundle.claims[src]) {
+                failures.push(format!("claim {src}: {e}"));
+            }
+            progressed = true;
+        }
+        if still.is_empty() {
+            return;
+        }
+        if !progressed {
+            for i in still {
+                failures.push(format!(
+                    "claim {}: admission author {} is not anchored to the genesis trust root",
+                    sources[i], claims[i].author
+                ));
+            }
+            return;
+        }
+        pending = still;
+    }
+}
+
+fn fold_one(manifest: &mut Manifest, claim: &Claim, raw: &ClaimFile) -> Result<(), String> {
+    let stated = decode_hex32(&raw.content_id);
+    if stated != Some(claim.content_id()) {
+        return Err("admission content address does not match the signed fields".into());
+    }
+    if !claim.verify_sig() {
+        return Err("admission signature does not verify".into());
+    }
+    if claim.state != ClaimState::Direct || claim.approves.is_some() || claim.retracts.is_some() {
+        return Err("admission claim is not a direct record".into());
+    }
+    let Some(author_key) = manifest.pubkey_of(&claim.author) else {
+        return Err(format!("admission author {} is not in the trust root", claim.author));
+    };
+    if author_key != claim.author_pubkey {
+        return Err(format!(
+            "admission signing key is not the trust-root key for {}",
+            claim.author
+        ));
+    }
+    if manifest.is_revoked(&claim.author, &claim.author_pubkey) {
+        return Err(format!("admission author {} is revoked", claim.author));
+    }
+    if manifest.is_agent(&claim.author) {
+        return Err(format!("admission author {} is an agent", claim.author));
+    }
+    if manifest.is_node(&claim.author) {
+        return Err(format!("admission author {} is a node", claim.author));
+    }
+    let fields = unseal_fields(&claim.enc_payload).ok_or("admission payload is not readable")?;
+    let keys: Vec<&str> = fields.keys().map(String::as_str).collect();
+    if keys != ["grants", "pubkey", "tier"] {
+        return Err("admission fields must be exactly grants, pubkey, tier".into());
+    }
+    let pubkey = decode_hex32(&fields["pubkey"]).ok_or("admission pubkey must be 64 hex chars")?;
+    let tier = fields["tier"].as_str();
+    if claim.attr == "admit_human" {
+        if manifest.root_aid() != Some(claim.author.as_str()) {
+            return Err(format!("human admission author {} is not the root", claim.author));
+        }
+        manifest.admit(&claim.entity, pubkey, &claim.author, tier, None)
+    } else {
+        let Some(author_rank) = manifest.tier_rank_of(&claim.author) else {
+            return Err(format!("admission author {} has no tier", claim.author));
+        };
+        let Some(vouched) = tier_rank(tier) else {
+            return Err(format!("admission tier {tier:?} is not expressible"));
+        };
+        if author_rank < vouched {
+            return Err(format!(
+                "admission author {} cannot vouch tier {tier}",
+                claim.author
+            ));
+        }
+        let grants = fields["grants"].as_str();
+        if !grants.is_empty()
+            && grants.split(',').any(|part| {
+                part.split_once(':')
+                    .is_none_or(|(_, level)| !matches!(level, "L0" | "L1"))
+            })
+        {
+            return Err("admission grants a level other than L0 or L1".into());
+        }
+        manifest.admit(&claim.entity, pubkey, &claim.author, tier, Some(&claim.author))
+    }
+}
+
+fn tier_rank(tier: &str) -> Option<u8> {
+    match tier {
+        "anonymous" => Some(0),
+        "bonded" => Some(1),
+        "attested" => Some(2),
+        "root" => Some(3),
+        _ => None,
     }
 }
 

@@ -219,6 +219,61 @@ impl Manifest {
         }
         c
     }
+
+    pub fn root_aid(&self) -> Option<&str> {
+        self.actors.first().map(|(aid, _)| aid.as_str())
+    }
+
+    pub fn is_node(&self, aid: &str) -> bool {
+        self.nodes.iter().any(|(_, actor)| actor == aid)
+    }
+
+    /// Root is tier `root`. Any other actor holds the highest voucher tier naming it.
+    pub fn tier_rank_of(&self, aid: &str) -> Option<u8> {
+        if self.root_aid() == Some(aid) {
+            return tier_rank("root");
+        }
+        self.vouchers
+            .iter()
+            .filter(|(_, to, _)| to == aid)
+            .filter_map(|(_, _, tier)| tier_rank(tier))
+            .max()
+    }
+
+    /// Fold one verified live admission into this trust root.
+    /// `sponsor` is set for an agent admission and absent for a human admission.
+    pub fn admit(
+        &mut self,
+        aid: &str,
+        pubkey: [u8; 32],
+        voucher_from: &str,
+        tier: &str,
+        sponsor: Option<&str>,
+    ) -> Result<(), String> {
+        if !valid_aid(aid) {
+            return Err(format!("admitted aid {aid:?} is malformed"));
+        }
+        if tier_rank(tier).is_none() || tier == "root" {
+            return Err(format!("admitted tier {tier:?} is not anonymous, bonded, or attested"));
+        }
+        if self.pubkey_of(aid).is_some() {
+            return Err(format!("admitted aid {aid} is already in the trust root"));
+        }
+        if self.actors.iter().any(|(_, pk)| pk == &pubkey) {
+            return Err("admitted pubkey is already bound to another actor".into());
+        }
+        if self.pubkey_of(voucher_from).is_none() {
+            return Err(format!("admission voucher source {voucher_from} is not in the trust root"));
+        }
+        self.actors.push((aid.to_string(), pubkey));
+        self.vouchers
+            .push((voucher_from.to_string(), aid.to_string(), tier.to_string()));
+        if let Some(sponsor) = sponsor {
+            self.sponsors.push((aid.to_string(), self.epoch, sponsor.to_string()));
+            self.sponsors.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+        }
+        Ok(())
+    }
 }
 
 fn sponsor_table(
